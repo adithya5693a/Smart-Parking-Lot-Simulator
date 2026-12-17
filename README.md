@@ -2,7 +2,7 @@
 
 A Java desktop project for simulating two entry gates, separate bike, car and EV zones, waiting lists and timed parking fees.
 
-**Current milestone** — Shared Java API, Maven build and contract tests. The entry point prints a status message. The simulation, Swing dashboard and SQLite adapter come after team review.
+**Core milestone** — The engine and race lab run against an in-memory test store. The main entry point validates arguments and reports the selected path. Swing and SQLite integration are pending.
 
 ## Check the build
 
@@ -14,16 +14,27 @@ export PATH="$JAVA_HOME/bin:$PATH"
 ```
 
 ```sh
-git clone https://github.com/adithya5693a/Smart-Parking-Lot-Simulator.git
-cd Smart-Parking-Lot-Simulator
-# During review only, switch to the proposed foundation
-git switch codex/member-3-bootstrap
+# Run from the repository root on the core branch
 mvn -version
 mvn clean test
 mvn exec:java
 ```
 
-After the foundation merges, skip the review branch command. Start each feature from an updated main.
+## Rehearse the core
+
+From this branch after the tests compile, run the demo on macOS or Linux.
+
+```sh
+java -cp target/classes:target/test-classes parking.core.CoreDemo
+```
+
+On Windows use `java -cp "target/classes;target/test-classes" parking.core.CoreDemo`. The test store keeps all data in memory.
+
+See [design and module boundaries](docs/member3/design.md), [tests](docs/member3/tests.md), [demo and viva](docs/member3/demo.md) and [syllabus evidence](docs/member3/evidence.md).
+
+## Team workflow
+
+Start each feature from an updated main after foundation approval.
 
 | Member | Branch | First task |
 | --- | --- | --- |
