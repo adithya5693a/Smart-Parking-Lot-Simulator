@@ -1,0 +1,17 @@
+/target/
+/data/
+/exports/
+*.db
+*.db-*
+*.sqlite*
+*.class
+*.jar
+*.log
+*.iml
+.idea/
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store
+.env*
