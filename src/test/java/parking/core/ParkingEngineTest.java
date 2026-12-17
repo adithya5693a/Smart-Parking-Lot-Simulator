@@ -144,22 +144,22 @@ class ParkingEngineTest {
     void pauseKeepsClockAndManualGateAvailable() throws Exception {
         GateTask gate = new GateTask(engine, "GA");
         engine.start(one);
-        gate.attempt(CAR);
+        gate.attempt();
         assertEquals("", occupant());
         engine.arrive("GA000001", CAR);
         engine.depart("GA000001");
         engine.arrive("GA000001", CAR);
         engine.setAuto(true);
-        gate.attempt(CAR);
+        gate.attempt();
         engine.setAuto(false);
         engine.tick();
-        gate.attempt(CAR);
+        gate.attempt();
         assertEquals(1, engine.snapshot().minute());
         assertEquals(List.of("GA000002"), engine.snapshot().waitingPlates());
         engine.depart("GA000001");
         assertEquals("GA000002", occupant());
         engine.setAuto(true);
-        gate.attempt(CAR);
+        gate.attempt();
         assertEquals(List.of("GA000003"), engine.snapshot().waitingPlates());
     }
 
@@ -169,11 +169,11 @@ class ParkingEngineTest {
         engine.setAuto(true);
         var gate = new GateTask(engine, "GB");
         store.fail = "insert";
-        gate.attempt(CAR);
+        gate.attempt();
         assertTrue(engine.snapshot().events().get(0).contains("Injected insert"));
         assertEquals("", occupant());
         store.fail = "";
-        gate.attempt(CAR);
+        gate.attempt();
         assertEquals("GB000002", occupant());
     }
 

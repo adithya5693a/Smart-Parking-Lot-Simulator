@@ -35,7 +35,8 @@ public final class MainFrame extends JFrame {
             List<String> workers = s.workers().stream().map(w -> w.name() + "   ·   "
                     + (w.alive() ? "Alive" : "Stopped") + "   ·   Priority " + w.priority()).toList();
             return new Board(s.state().name(), s.minute(), s.autoEnabled(), spaces,
-                    s.waitingPlates(), UiFormats.money(s.revenuePaise()), workers, s.events());
+                    s.waitingPlates(), UiFormats.money(s.revenuePaise()), workers,
+                    s.events().stream().map(UiFormats::event).toList());
         }
 
         private Preset toPreset(Choice c) {

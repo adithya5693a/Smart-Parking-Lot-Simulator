@@ -2,9 +2,18 @@ package parking.ui;
 
 import java.math.BigDecimal;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 final class UiFormats {
     private UiFormats() {}
+
+    private static final Pattern DEPARTURE_FEE = Pattern.compile(" [(]([0-9]{1,18}) paise[)]$");
+
+    static String event(String event) {
+        var fee = DEPARTURE_FEE.matcher(event);
+        if (!fee.find()) return event;
+        return event.substring(0, fee.start()) + " · Collected " + money(Long.parseLong(fee.group(1)));
+    }
 
     static String money(long paise) {
         return "₹" + BigDecimal.valueOf(paise, 2).toPlainString();

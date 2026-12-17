@@ -3,6 +3,7 @@ package parking.core;
 import parking.api.*;
 
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 
 /** One session. All calls are serialized by ParkingEngine's state lock. */
 final class EngineState {
@@ -11,6 +12,8 @@ final class EngineState {
     private final Map<String, ParkingSlot> byId = new TreeMap<>();
     private final Map<VehicleType, TreeSet<ParkingSlot>> available = new EnumMap<>(VehicleType.class);
     private final Map<String, Visit> active = new HashMap<>();
+    // Only synthetic plates have a planned stay. A waiting vehicle has no entry time yet.
+    private final Map<String, Integer> plannedStays = new HashMap<>();
     private final Queue<WaitingRequest> queue = new LinkedList<>();
     private final Set<String> waiting = new HashSet<>();
     private final EventBuffer<String> events = new EventBuffer<>();
@@ -52,6 +55,46 @@ final class EngineState {
     void clearQueue() {
         queue.clear();
         waiting.clear();
+        plannedStays.clear();
+    }
+
+    // Sample by zone capacity. A zero-capacity zone cannot generate traffic.
+    VehicleType randomZone() {
+        return slots[ThreadLocalRandom.current().nextInt(slots.length)].type();
+    }
+
+    boolean acceptsTraffic(VehicleType type) {
+        if (!available.get(type).isEmpty()) return true;
+        // Throttle automatic demand when this zone is already backed up.
+        int queued = 0;
+        for (WaitingRequest request : queue) {
+            if (request.vehicle().type() == type && ++queued >= 2) return false;
+        }
+        return true;
+    }
+
+    void arriveAutomatic(Vehicle vehicle, int stayMinutes, ParkingStore store) throws StoreException {
+        Outcome outcome = arrive(vehicle, store);
+        if (outcome.kind() == OutcomeKind.PARKED || outcome.kind() == OutcomeKind.WAITLISTED) {
+            plannedStays.put(vehicle.getPlate(), stayMinutes);
+        }
+    }
+
+    void departDue(ParkingStore store) {
+        // Slot identities are stable even if a departure promotes a queued vehicle.
+        for (ParkingSlot slot : slots) {
+            Vehicle vehicle = slot.occupant();
+            if (vehicle == null) continue;
+            String plate = vehicle.getPlate();
+            Integer stay = plannedStays.get(plate);
+            if (stay == null || minute - active.get(plate).entryMinute() < stay) continue;
+            try {
+                depart(plate, store, true);
+            } catch (StoreException error) {
+                // Leave the visit and its schedule intact for a retry at the next tick.
+                log("Auto departure failed for " + plate + " — " + error.getMessage());
+            }
+        }
     }
 
     static Outcome reject(String message) {
@@ -87,6 +130,10 @@ final class EngineState {
     }
 
     Outcome depart(String plate, ParkingStore store) throws StoreException {
+        return depart(plate, store, false);
+    }
+
+    private Outcome depart(String plate, ParkingStore store, boolean automatic) throws StoreException {
         Visit open = active.get(plate);
         if (open == null) return reject("No parked vehicle with that plate.");
         ParkingSlot slot = byId.get(open.slotId());
@@ -100,10 +147,11 @@ final class EngineState {
         store.closeVisit(closed);
         slot.release();
         active.remove(plate);
+        plannedStays.remove(plate);
         available.get(slot.type()).add(slot);
         revenue = total;
         String message = plate + " departed after " + duration + " min from " + slot.id();
-        log(message + " (" + fee + " paise)");
+        log((automatic ? "Auto · " : "") + message + " (" + fee + " paise)");
         promote(slot.type(), store, 1);
         return new Outcome(OutcomeKind.DEPARTED, message, slot.id(), fee);
     }

@@ -4,7 +4,7 @@ The team build was tested on Apple Silicon macOS using JDK 17, Maven 3.10.2 and 
 
 ## Automated suite
 
-Run `mvn clean package`. The integrated run passed **51 tests** with zero errors, failures or skips. Maven writes its detailed results under `target/surefire-reports`.
+Run `mvn clean package`. The integrated run passed **56 tests** with zero errors, failures or skips. Maven writes its detailed results under `target/surefire-reports`.
 
 | Area | Passed | Checks |
 | --- | ---: | --- |
@@ -13,11 +13,16 @@ Run `mvn clean package`. The integrated run passed **51 tests** with zero errors
 | SQLite and CSV | 10 | Initialization, CRUD, unique constraints, rollback, reopen, UTF-8 and file size limits |
 | Swing mapping and controls | 10 | Formatting, gate requests, validation and dashboard responses |
 | Integrated modules | 3 | Real engine, SQLite writes and rollback, Swing adapter, receipts, stored visits and CSV |
-| **Total** | **51** | **All passed** |
+| Automatic traffic | 5 | Queued stays, retry, pause, early departure, 500-minute EV-only simulation |
+| **Total** | **56** | **All passed** |
 
 The two original preset test failures arose before the store was called. ScreenData.Choice.parse trims the input. Preset rejects malformed names or capacities at construction. Store operations reject missing drafts and updates without an ID. IntegratedDeskTest verifies that a padded name entered in the form survives a save and reload in trimmed form.
 
 IntegratedStoreTest verifies a three-minute car visit costs 600 paise and advances the queue. It also installs temporary rejecting SQLite triggers in a test database to confirm failed writes cannot change occupancy or revenue. ParkingEngineTest submits 80 requests for 40 plates to one slot. One parks, 39 wait and 40 duplicates are rejected.
+
+## Automatic payment verification
+
+Version 1.1 was exercised in a fresh desktop session with no manual arrivals. EV GA000002 occupied E01 from minute 3 to minute 8. The [event log and dashboard](screens/automatic.png) showed ₹15.00. The closed SQLite visit contained 1,500 paise. The desktop test checks for automatic payment and positive revenue independently of the randomized plate, rate and duration.
 
 ## Desktop acceptance
 

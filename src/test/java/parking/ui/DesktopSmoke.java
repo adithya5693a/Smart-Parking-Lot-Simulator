@@ -19,7 +19,7 @@ public final class DesktopSmoke {
     private static Path output;
 
     private static void await(String step, BooleanSupplier ready) throws Exception {
-        for (int i = 0; i < 180; i++) {
+        for (int i = 0; i < 400; i++) {
             FutureTask<Boolean> check = new FutureTask<>(ready::getAsBoolean);
             SwingUtilities.invokeAndWait(check);
             if (check.get()) return;
@@ -140,6 +140,16 @@ public final class DesktopSmoke {
             click(desk.tabs[0]);
             click(desk.dash.start);
             await("restart", desk.dash.stop::isEnabled);
+            // This second session has only generated vehicles, so any revenue must be automatic.
+            var live = desk.dash;
+            click(live.automatic);
+            await("automatic payment", () -> live.events.getText().contains("Auto · ")
+                    && live.events.getText().contains("Collected ₹")
+                    && !live.metrics[4].getText().equals("₹0.00"));
+            click(live.automatic);
+            await("paused after payment", () -> live.automatic.getText().equals("Resume auto"));
+            capture("automatic");
+            System.out.println("Auto mode collected a fee without a manual departure.");
             confirm(() -> frame.dispatchEvent(new WindowEvent(frame, WindowEvent.WINDOW_CLOSING)));
             app.join(6000);
             if (app.isAlive()) throw new AssertionError("Active close failed");

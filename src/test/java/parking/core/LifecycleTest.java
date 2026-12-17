@@ -80,10 +80,10 @@ class LifecycleTest {
             assertEquals(List.of("B01", "B02", "B03", "C01", "C02", "C03", "C04", "C05", "C06", "E01", "E02"),
                     engine.snapshot().slots().stream().map(SlotView::id).toList());
             engine.setAuto(true);
-            new GateTask(engine, "GA").attempt(VehicleType.CAR);
-            new GateTask(engine, "GB").attempt(VehicleType.CAR);
+            new GateTask(engine, "GA").attempt();
+            new GateTask(engine, "GB").attempt();
             assertEquals(List.of("GA000001", "GB000001"), engine.snapshot().slots().stream()
-                    .map(SlotView::plate).filter(p -> !p.isEmpty()).toList());
+                    .map(SlotView::plate).filter(p -> !p.isEmpty()).sorted().toList());
         } finally {
             engine.stop();
         }

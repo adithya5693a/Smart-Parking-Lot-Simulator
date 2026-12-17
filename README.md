@@ -28,12 +28,18 @@ You can also run `mvn compile exec:java`. The first build downloads dependencies
 1. Select **Demo Lot** and **Start session**. One second advances one simulated minute.
 2. Choose EV, enter `KA01EV1001`, and click **Arrive**. Repeat with `KA01EV1002` and `KA01EV1003`. The third vehicle waits because both EV spaces are occupied.
 3. Enter `KA01EV1001` and click **Depart**. The receipt shows elapsed time and fee. The waiting EV takes E01.
-4. Select **Resume auto** to enable both gates. **Pause auto** stops new traffic while manual commands and time continue.
+4. Select **Resume auto**. Both gates generate traffic. After 4–12 simulated minutes parked, generated vehicles leave, pay the simulated fee and free their space. **Pause auto** suspends automatic arrivals and departures while the clock keeps running. Overdue vehicles pay for the full parked time when traffic resumes. Manually entered vehicles stay until you select **Depart**.
 5. Open **Race lab** and select **Run trial**. Two unsafe claims and one synchronized claim appear. The experiment cannot alter the parking lot.
 6. Stop the session and open **History**. Unfinished visits have no fee. Export to a new CSV filename and select **Preview file**. Existing files are protected. Previews accept UTF-8 files up to 1 MiB.
 7. Under **Presets**, create or edit a capacity plan for the next session. Deleting a preset preserves earlier history.
 
 Rates are illustrative. Bikes cost ₹1, cars ₹2 and EVs ₹3 per simulated minute with a one-minute minimum. Waiting time is free.
+
+## Automatic traffic in version 1.1
+
+Gate timing varies independently. Larger zones attract more vehicles, and disabled zones receive none. When a full zone has two waiting vehicles, the simulator holds off on additional automatic requests for that zone. Drivers who are waiting start their stay only on admission. The dashboard records each automatic payment in Recent events. History keeps each closed visit and its fee.
+
+[View the automatic payment example](docs/screens/automatic.png)
 
 ## Storage
 

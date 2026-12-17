@@ -22,10 +22,14 @@ flowchart TD
 
 ## Session and locking
 
-- The constructor only saves dependencies. A successful start creates a fresh UUID, persists the session and starts two gates and a clock. Each gate attempts one arrival every two seconds while enabled. The clock advances one simulated minute each second. Gate prefixes GA and GB separate the sequences.
+- The constructor only saves dependencies. A successful start creates a fresh UUID, persists the session and starts two gates and a clock. Each gate attempts arrivals at random intervals of 1.4 to 2.6 seconds while enabled. The clock advances one simulated minute each second. Gate prefixes GA and GB separate the sequences.
 - Only start and stop take the lifecycle lock. If both locks are needed, lifecycle comes first. Workers use only the state lock. It covers clock changes, admission, departure, snapshots and corresponding visit writes. Snapshot readers may wait for a store operation, so Swing callers must use a background task.
 - Stop enters STOPPING, turns off arrivals and discards the queue. It interrupts all workers and spends at most five seconds joining them outside the state lock. A failed close enters FAILED. Calling stop again retries cleanup. A stopped snapshot keeps the final map and revenue. Open visits have no exit time or fee.
 - Each new session gets new thread objects. Tests can supply a package-private worker factory and advance the clock explicitly. Real worker tests also exercise the production constructor.
+
+## Automatic traffic
+
+Generated requests receive a planned stay of 4–12 minutes. The clock checks each occupied slot against the stored entry minute under the same lock as manual commands. A scheduled departure uses the normal close, fee and queue logic. A failed close keeps the visit and its schedule for the next tick. An early manual departure cancels the schedule. The engine never infers a vehicle’s origin from its plate. Pausing automatic traffic keeps the clock running and defers due departures until the first tick after resume.
 
 ## One arrival and departure
 

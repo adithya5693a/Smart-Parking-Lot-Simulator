@@ -113,7 +113,7 @@ abstract class ParkingDesk extends JPanel {
             boolean next = !board.automatic();
             command("Updating traffic…", () -> {
                 changeAuto(next);
-                return next ? "Automatic arrivals enabled" : "Automatic arrivals paused. The clock continues.";
+                return next ? "Auto traffic on. Generated vehicles leave and pay after 4–12 min. Manual entries stay until you select Depart." : "Auto arrivals and departures paused. Parking time continues.";
             });
         });
         dash.gate.arrive.addActionListener(e -> gate(true));

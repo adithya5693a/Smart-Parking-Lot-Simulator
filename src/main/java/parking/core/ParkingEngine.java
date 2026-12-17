@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ThreadLocalRandom;
 
 import static parking.api.SessionState.*;
 
@@ -191,20 +192,25 @@ public final class ParkingEngine implements ParkingApi {
 
     void tick() {
         synchronized (lock) {
-            if (status == RUNNING) lot.tick();
+            if (status != RUNNING) return;
+            lot.tick();
+            if (automatic) lot.departDue(store);
         }
     }
 
     // [U4 | Synchronization] Pause and synthetic admission have one ordering.
-    long generate(String prefix, long sequence, VehicleType type) {
+    long generate(String prefix, long sequence) {
         synchronized (lock) {
             if (status != RUNNING || !automatic) return sequence;
+            VehicleType type = lot.randomZone();
+            if (!lot.acceptsTraffic(type)) return sequence;
             String plate;
             do {
                 plate = prefix + String.format(Locale.ROOT, "%06d", ++sequence);
             } while (lot.known(plate));
             try {
-                lot.arrive(Vehicle.create(plate, type), store);
+                int stay = ThreadLocalRandom.current().nextInt(4, 13);
+                lot.arriveAutomatic(Vehicle.create(plate, type), stay, store);
             } catch (StoreException | InvalidPlateException error) {
                 lot.log(prefix + " arrival failed — " + error.getMessage());
             }
