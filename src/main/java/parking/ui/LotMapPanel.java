@@ -1,98 +1,141 @@
 package parking.ui;
 
-import java.awt.*;
+import parking.api.SlotView;
+import parking.api.Snapshot;
+import parking.api.VehicleType;
+
+import javax.swing.BorderFactory;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.util.ArrayList;
 import java.util.List;
-import javax.swing.*;
-import static parking.ui.Style.*;
-import static parking.ui.ScreenData.Space;
 
-final class LotMapPanel extends JPanel implements Scrollable {
-    private static final int COLUMNS = 6, HEIGHT = 76;
-    private final List<String> zones;
-    private List<Space> spaces = List.of();
-    private String empty = "Loading floor map…";
+/**
+ * Live visual floor map grouped by Bike, Car, and EV zones with rounded slot cards.
+ */
+public class LotMapPanel extends UiFormats.RoundedPanel {
 
-    LotMapPanel(List<String> zones) {
-        this.zones = zones;
-        setBackground(WHITE);
-        getAccessibleContext().setAccessibleName("Parking spaces by zone");
+    private final JPanel zonesContainer = new JPanel();
+    private final JLabel emptyLabel = new JLabel("No active lot — click Start Session above to open the parking floor.");
+
+    public LotMapPanel() {
+        super(new BorderLayout(0, 10), 12, UiFormats.BG_PANEL, UiFormats.BORDER);
+        setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        JLabel title = new JLabel("Live Floor Map");
+        title.setForeground(UiFormats.TEXT_PRIMARY);
+        title.setFont(UiFormats.FONT_TITLE);
+
+        JPanel legend = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        legend.setOpaque(false);
+        legend.add(makeLegendChip("FREE", UiFormats.FREE_SLOT));
+        legend.add(makeLegendChip("OCCUPIED", UiFormats.OCCUPIED_SLOT));
+
+        header.add(title, BorderLayout.WEST);
+        header.add(legend, BorderLayout.EAST);
+        add(header, BorderLayout.NORTH);
+
+        zonesContainer.setBackground(UiFormats.BG_APP);
+
+        emptyLabel.setForeground(UiFormats.TEXT_MUTED);
+        emptyLabel.setFont(UiFormats.FONT_BODY);
+        emptyLabel.setHorizontalAlignment(JLabel.CENTER);
+
+        JScrollPane scroll = new JScrollPane(zonesContainer);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getViewport().setBackground(UiFormats.BG_APP);
+        add(scroll, BorderLayout.CENTER);
     }
 
-    void showBoard(ScreenData.Board board) {
-        empty = board.canStart() ? "Start a session to see the floor map." : "No spaces configured.";
-        if (!spaces.equals(board.spaces())) {
-            spaces = board.spaces();
-            getAccessibleContext().setAccessibleDescription(spaces.toString());
-            revalidate();
+    public void updateSnapshot(Snapshot snap) {
+        zonesContainer.removeAll();
+        List<SlotView> slots = snap.slots();
+        if (slots.isEmpty()) {
+            zonesContainer.setLayout(new BorderLayout());
+            zonesContainer.add(emptyLabel, BorderLayout.CENTER);
+        } else {
+            zonesContainer.setLayout(new GridLayout(3, 1, 10, 10));
+            zonesContainer.add(buildZonePanel("Bike Zone", "₹1.00/min", filterByType(slots, VehicleType.BIKE)));
+            zonesContainer.add(buildZonePanel("Car Zone", "₹2.00/min", filterByType(slots, VehicleType.CAR)));
+            zonesContainer.add(buildZonePanel("EV Zone", "₹3.00/min", filterByType(slots, VehicleType.EV)));
         }
-        repaint();
+        zonesContainer.revalidate();
+        zonesContainer.repaint();
     }
 
-    private List<Space> zone(String name) {
-        return spaces.stream().filter(s -> s.zone().equals(name)).toList();
-    }
-
-    @Override public Dimension getPreferredSize() {
-        int rows = 0;
-        for (String name : zones) rows += (zone(name).size() + COLUMNS - 1) / COLUMNS;
-        return new Dimension(610, rows * HEIGHT);
-    }
-
-    @Override protected void paintComponent(Graphics g) {
-        super.paintComponent(g);
-        Graphics2D pen = smooth(g);
-        int y = 0;
-        int width = (getWidth() - 86) / COLUMNS;
-        if (spaces.isEmpty()) {
-            pen.setFont(font(14, false));
-            pen.setColor(MUTED);
-            pen.drawString(empty, 8, 38);
-        }
-        for (String name : zones) {
-            List<Space> group = zone(name);
-            if (group.isEmpty()) continue;
-            pen.setColor(INK);
-            pen.setFont(font(14, true));
-            pen.drawString(UiFormats.label(name), 2, y + 34);
-            pen.setColor(MUTED);
-            pen.setFont(font(12, false));
-            long free = group.stream().filter(s -> !s.occupied()).count();
-            pen.drawString(free + " free", 2, y + 53);
-            for (int i = 0; i < group.size(); i++) {
-                drawSpace(pen, group.get(i), 86 + i % COLUMNS * width,
-                        y + i / COLUMNS * HEIGHT + 6, width - 7);
+    private List<SlotView> filterByType(List<SlotView> slots, VehicleType type) {
+        List<SlotView> out = new ArrayList<>();
+        for (SlotView s : slots) {
+            if (s.type() == type) {
+                out.add(s);
             }
-            y += ((group.size() + COLUMNS - 1) / COLUMNS) * HEIGHT;
         }
-        pen.dispose();
+        return out;
     }
 
-    private void drawSpace(Graphics2D g, Space space, int x, int y, int width) {
-        boolean used = space.occupied();
-        g.setColor(used ? new Color(0xE9EEFF) : new Color(0xE5F7F1));
-        g.fillRoundRect(x, y, width, 68, 14, 14);
-        g.setColor(used ? new Color(0xBCCDF8) : new Color(0xA7DFCF));
-        g.drawRoundRect(x, y, width, 68, 14, 14);
-        g.setColor(used ? BLUE : TEAL);
-        g.setFont(font(13, true));
-        g.drawString(space.number(), x+9, y+23);
-        if (used) g.fillOval(x+width-18, y+14, 8, 8);
-        else g.drawOval(x+width-18, y+14, 8, 8);
-        String caption = used ? space.plate() : "Free";
-        int size = 13;
-        while (size > 8 && g.getFontMetrics(font(size, true)).stringWidth(caption) > width-8) size--;
-        g.setFont(font(size, true));
-        int textWidth = g.getFontMetrics().stringWidth(caption);
-        Graphics2D line = (Graphics2D) g.create();
-        line.translate(x+5, y+50);
-        line.scale(Math.min(1.0, (width-10.0)/textWidth), 1);
-        line.drawString(caption, 0, 0);
-        line.dispose();
+    private JPanel buildZonePanel(String title, String rate, List<SlotView> zoneSlots) {
+        long occupied = zoneSlots.stream().filter(s -> !s.plate().isEmpty()).count();
+
+        UiFormats.RoundedPanel zoneBox = new UiFormats.RoundedPanel(
+                new BorderLayout(0, 8), 10, UiFormats.BG_INPUT, UiFormats.BORDER);
+        zoneBox.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+
+        JPanel zoneHeader = new JPanel(new BorderLayout());
+        zoneHeader.setOpaque(false);
+        JLabel left = new JLabel(title + "  ·  " + rate);
+        left.setForeground(UiFormats.TEXT_PRIMARY);
+        left.setFont(UiFormats.FONT_SECTION);
+        JLabel right = new JLabel(occupied + " / " + zoneSlots.size() + " occupied");
+        right.setForeground(UiFormats.TEXT_MUTED);
+        right.setFont(UiFormats.FONT_SMALL);
+        zoneHeader.add(left, BorderLayout.WEST);
+        zoneHeader.add(right, BorderLayout.EAST);
+        zoneBox.add(zoneHeader, BorderLayout.NORTH);
+
+        JPanel grid = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
+        grid.setOpaque(false);
+        for (SlotView slot : zoneSlots) {
+            boolean isFree = slot.plate().isEmpty();
+            Color fill = isFree ? UiFormats.FREE_BG : UiFormats.OCCUPIED_BG;
+            Color stroke = isFree ? UiFormats.FREE_SLOT : UiFormats.OCCUPIED_SLOT;
+
+            UiFormats.RoundedPanel card = new UiFormats.RoundedPanel(
+                    new BorderLayout(2, 2), 10, fill, stroke);
+            card.setPreferredSize(new Dimension(112, 60));
+            card.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+
+            JLabel idLbl = new JLabel(slot.id(), JLabel.CENTER);
+            idLbl.setForeground(UiFormats.TEXT_PRIMARY);
+            idLbl.setFont(new Font("Segoe UI", Font.BOLD, 13));
+
+            JLabel plateLbl = new JLabel(isFree ? "FREE" : slot.plate(), JLabel.CENTER);
+            plateLbl.setForeground(isFree ? UiFormats.FREE_SLOT : Color.WHITE);
+            plateLbl.setFont(new Font("Consolas", Font.BOLD, 11));
+
+            card.add(idLbl, BorderLayout.NORTH);
+            card.add(plateLbl, BorderLayout.CENTER);
+            grid.add(card);
+        }
+        zoneBox.add(grid, BorderLayout.CENTER);
+        return zoneBox;
     }
 
-    @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
-    @Override public int getScrollableUnitIncrement(Rectangle r, int axis, int d) { return 20; }
-    @Override public int getScrollableBlockIncrement(Rectangle r, int axis, int d) { return HEIGHT * 2; }
-    @Override public boolean getScrollableTracksViewportWidth() { return true; }
-    @Override public boolean getScrollableTracksViewportHeight() { return getPreferredSize().height < getParent().getHeight(); }
+    private static JPanel makeLegendChip(String text, Color color) {
+        UiFormats.RoundedPanel chip = new UiFormats.RoundedPanel(
+                new FlowLayout(FlowLayout.CENTER, 8, 3), 8, new Color(color.getRed(), color.getGreen(), color.getBlue(), 45), color);
+        JLabel lbl = new JLabel(text);
+        lbl.setForeground(color);
+        lbl.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        chip.add(lbl);
+        return chip;
+    }
 }

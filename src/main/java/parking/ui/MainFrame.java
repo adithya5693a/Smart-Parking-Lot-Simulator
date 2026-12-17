@@ -1,108 +1,240 @@
 package parking.ui;
 
-import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.List;
-import javax.swing.JFrame;
-import parking.api.*;
-import static parking.ui.ScreenData.*;
+import parking.api.HistoryAccess;
+import parking.api.ParkingApi;
+import parking.api.Preset;
+import parking.api.SessionState;
+import parking.api.Snapshot;
 
-/** Created on the Swing event dispatch thread by parking.app.Main. */
-public final class MainFrame extends JFrame {
+import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import javax.swing.Timer;
+import javax.swing.WindowConstants;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.util.Objects;
+
+/**
+ * Main application window for the Smart Parking Lot Simulator.
+ * Uses only ParkingApi and HistoryAccess interfaces.
+ */
+public class MainFrame extends JFrame {
+
+    private final ParkingApi api;
+    private final HistoryAccess history;
+
+    private final DashboardPanel dashboardPanel;
+    private final LotMapPanel lotMapPanel;
+    private final GatePanel gatePanel;
+    private final HistoryPanel historyPanel;
+    private final PresetPanel presetPanel;
+    private final RaceLabPanel raceLabPanel;
+
+    private final JLabel statusLabel;
+    private final CardLayout cardLayout = new CardLayout();
+    private final JPanel contentDeck = new JPanel(cardLayout);
+    private final Timer refreshTimer;
+    private volatile boolean refreshInFlight = false;
+    private volatile Preset selectedPreset = new Preset("default", "Demo Lot", 3, 6, 2);
+
     public MainFrame(ParkingApi api, HistoryAccess history) {
         super("Smart Parking Lot Simulator");
-        new LiveDesk(api, history).attach(this);
+        UiFormats.applyGlobalLookAndFeel();
+
+        this.api = Objects.requireNonNull(api, "api");
+        this.history = Objects.requireNonNull(history, "history");
+
+        setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        setSize(1200, 760);
+        setMinimumSize(new Dimension(980, 640));
+        setLocationRelativeTo(null);
+        getContentPane().setBackground(UiFormats.BG_APP);
+        setLayout(new BorderLayout(0, 0));
+
+        this.lotMapPanel = new LotMapPanel();
+        this.dashboardPanel = new DashboardPanel(api, this::getSelectedPreset, this::setStatus, this::triggerRefreshNow);
+        this.gatePanel = new GatePanel(api, this::setStatus, this::triggerRefreshNow);
+        this.historyPanel = new HistoryPanel(history, this::setStatus);
+        this.presetPanel = new PresetPanel(history, preset -> {
+            this.selectedPreset = preset;
+            dashboardPanel.setSelectedPresetLabel(preset);
+            setStatus("Selected preset: " + preset.name());
+        }, this::setStatus);
+        this.raceLabPanel = new RaceLabPanel(api, this::setStatus);
+
+        // Top modern header + pill navigation
+        JPanel headerBar = new JPanel(new BorderLayout(16, 0));
+        headerBar.setBackground(UiFormats.BG_PANEL);
+        headerBar.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, UiFormats.BORDER),
+                BorderFactory.createEmptyBorder(10, 16, 10, 16)
+        ));
+
+        JPanel brandBox = new JPanel(new BorderLayout(2, 0));
+        brandBox.setOpaque(false);
+        JLabel appTitle = new JLabel("Smart Parking Lot");
+        appTitle.setForeground(UiFormats.TEXT_PRIMARY);
+        appTitle.setFont(new Font("Segoe UI", Font.BOLD, 17));
+        JLabel appSub = new JLabel("Live Simulation & Gate Control");
+        appSub.setForeground(UiFormats.TEXT_MUTED);
+        appSub.setFont(UiFormats.FONT_SMALL);
+        brandBox.add(appTitle, BorderLayout.NORTH);
+        brandBox.add(appSub, BorderLayout.SOUTH);
+        headerBar.add(brandBox, BorderLayout.WEST);
+
+        JPanel navPills = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        navPills.setOpaque(false);
+        ButtonGroup navGroup = new ButtonGroup();
+        navPills.add(createNavPill("Live Lot", "live", true, navGroup));
+        navPills.add(createNavPill("History & Export", "history", false, navGroup));
+        navPills.add(createNavPill("Presets", "presets", false, navGroup));
+        navPills.add(createNavPill("Concurrency Lab", "racelab", false, navGroup));
+        headerBar.add(navPills, BorderLayout.EAST);
+        add(headerBar, BorderLayout.NORTH);
+
+        // Live tab layout
+        JPanel liveTab = new JPanel(new BorderLayout(12, 12));
+        liveTab.setBackground(UiFormats.BG_APP);
+        liveTab.setBorder(BorderFactory.createEmptyBorder(14, 16, 12, 16));
+        liveTab.add(dashboardPanel, BorderLayout.NORTH);
+        liveTab.add(lotMapPanel, BorderLayout.CENTER);
+        liveTab.add(gatePanel, BorderLayout.EAST);
+
+        contentDeck.setBackground(UiFormats.BG_APP);
+        contentDeck.add(liveTab, "live");
+        contentDeck.add(historyPanel, "history");
+        contentDeck.add(presetPanel, "presets");
+        contentDeck.add(raceLabPanel, "racelab");
+        add(contentDeck, BorderLayout.CENTER);
+
+        // Minimal status footer
+        JPanel statusBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 7));
+        statusBar.setBackground(UiFormats.BG_PANEL);
+        statusBar.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, UiFormats.BORDER));
+        statusLabel = new JLabel("Ready. Select a preset or press Start Session.");
+        statusLabel.setForeground(UiFormats.TEXT_MUTED);
+        statusLabel.setFont(UiFormats.FONT_SMALL);
+        statusBar.add(statusLabel);
+        add(statusBar, BorderLayout.SOUTH);
+
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                handleWindowClose();
+            }
+        });
+
+        refreshTimer = new Timer(500, e -> triggerRefreshNow());
+        refreshTimer.setRepeats(true);
+        refreshTimer.start();
+
+        dashboardPanel.setSelectedPresetLabel(selectedPreset);
+        triggerRefreshNow();
+        presetPanel.reloadPresetsAsync();
+        historyPanel.reloadSessionsAsync();
     }
 
-    // [U2 | Abstraction] This is the only production file that depends on parking.api.
-    static final class LiveDesk extends ParkingDesk {
-        private final ParkingApi api;
-        private final HistoryAccess history;
+    private UiFormats.ModernToggle createNavPill(String label, String cardKey, boolean selected, ButtonGroup group) {
+        UiFormats.ModernToggle btn = new UiFormats.ModernToggle(label, UiFormats.PRIMARY, UiFormats.BG_CARD);
+        btn.setSelected(selected);
+        group.add(btn);
+        btn.addActionListener(e -> cardLayout.show(contentDeck, cardKey));
+        return btn;
+    }
 
-        LiveDesk(ParkingApi api, HistoryAccess history) {
-            // [U5 | Enum values and ordinal] Display order only, never stored.
-            super(Arrays.stream(VehicleType.values()).sorted(Comparator.comparingInt(VehicleType::ordinal))
-                    .map(VehicleType::name).toList(), false);
-            this.api = api;
-            this.history = history;
+    private Preset getSelectedPreset() {
+        return selectedPreset;
+    }
+
+    public void setStatus(String message) {
+        if (SwingUtilities.isEventDispatchThread()) {
+            statusLabel.setText(message);
+        } else {
+            SwingUtilities.invokeLater(() -> statusLabel.setText(message));
         }
+    }
 
-        @Override Board fetchBoard() {
-            Snapshot s = api.snapshot();
-            List<Space> spaces = s.slots().stream()
-                    .map(slot -> new Space(slot.id(), slot.type().name(), slot.plate())).toList();
-            List<String> workers = s.workers().stream().map(w -> w.name() + "   ·   "
-                    + (w.alive() ? "Alive" : "Stopped") + "   ·   Priority " + w.priority()).toList();
-            return new Board(s.state().name(), s.minute(), s.autoEnabled(), spaces,
-                    s.waitingPlates(), UiFormats.money(s.revenuePaise()), workers, s.events());
+    public void triggerRefreshNow() {
+        if (refreshInFlight) {
+            return;
         }
-
-        private Preset toPreset(Choice c) {
-            return new Preset(c.key(), c.title(), c.bike(), c.car(), c.ev());
-        }
-
-        @Override void beginSession(Choice preset) throws ParkingException { api.start(toPreset(preset)); }
-        @Override void finishSession() throws ParkingException { api.stop(); }
-        @Override void changeAuto(boolean on) throws ParkingException { api.setAuto(on); }
-
-        @Override String submitGate(String plate, String zone, boolean arriving) throws ParkingException {
-            Outcome o = arriving ? api.arrive(plate, VehicleType.valueOf(zone)) : api.depart(plate);
-            if (o.kind() == OutcomeKind.REJECTED) throw new IllegalArgumentException(o.message());
-            String text = UiFormats.label(o.kind().name()) + "   ·   " + plate
-                    + (o.slotId().isEmpty() ? "" : "   ·   " + o.slotId());
-            if (o.kind() != OutcomeKind.DEPARTED) return text + "   ·   " + o.message();
-            // Outcome carries the charged amount but no elapsed time. A history
-            // read failure must never make a successful departure look unpaid.
-            String duration = "Duration unavailable";
-            try {
-                duration = history.listVisits(api.snapshot().sessionId()).stream()
-                        .filter(v -> v.plate().equals(plate) && v.exitMinute() != null)
-                        .max(Comparator.comparingLong((Visit v) -> v.exitMinute())
-                                .thenComparingLong(Visit::entryMinute))
-                        .map(v -> UiFormats.duration(v.entryMinute(), v.exitMinute()))
-                        .orElse(duration);
-            } catch (StoreException ex) {
-                duration += " (" + ex.getMessage() + ")";
+        refreshInFlight = true;
+        new SwingWorker<Snapshot, Void>() {
+            @Override
+            protected Snapshot doInBackground() {
+                return api.snapshot();
             }
-            return text + "   ·   " + UiFormats.money(o.feePaise()) + "   ·   " + duration;
-        }
 
-        @Override List<Choice> readChoices() throws StoreException {
-            return history.listPresets().stream()
-                    .map(p -> new Choice(p.id(), p.name(), p.bikes(), p.cars(), p.evs())).toList();
-        }
+            @Override
+            protected void done() {
+                try {
+                    Snapshot snap = get();
+                    if (snap != null) {
+                        dashboardPanel.updateSnapshot(snap);
+                        lotMapPanel.updateSnapshot(snap);
+                        gatePanel.updateSnapshot(snap);
+                    }
+                } catch (Exception ex) {
+                    setStatus("Refresh error: " + ex.getMessage());
+                } finally {
+                    refreshInFlight = false;
+                }
+            }
+        }.execute();
+    }
 
-        @Override String saveChoice(Choice c) throws StoreException {
-            if (c.key().isEmpty()) return history.createPreset(toPreset(c)).id();
-            history.updatePreset(toPreset(c));
-            return c.key();
-        }
+    private void handleWindowClose() {
+        Snapshot snap = api.snapshot();
+        boolean active = snap != null && (snap.state() == SessionState.RUNNING || snap.state() == SessionState.STOPPING);
+        if (active) {
+            int choice = JOptionPane.showConfirmDialog(
+                    this,
+                    "A parking session is currently running. Stop the session and exit?",
+                    "Confirm Exit",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE
+            );
+            if (choice != JOptionPane.YES_OPTION) {
+                return;
+            }
+            setStatus("Stopping active session before exit...");
+            new SwingWorker<Void, Void>() {
+                @Override
+                protected Void doInBackground() throws Exception {
+                    api.stop();
+                    return null;
+                }
 
-        @Override void removeChoice(String key) throws StoreException { history.deletePreset(key); }
-
-        @Override List<SessionItem> readSessions() throws StoreException {
-            return history.listSessions().stream().map(s -> new SessionItem(s.id(),
-                    s.presetName() + "   ·   " + s.startedAt() + "   ·   " + s.status() + "   ·   " + s.id())).toList();
-        }
-
-        @Override Visits readRows(String key) throws StoreException {
-            List<Visit> visits = history.listVisits(key);
-            long paid = visits.stream().filter(v -> v.feePaise() != null).mapToLong(Visit::feePaise).sum();
-            List<String[]> rows = visits.stream().map(v -> new String[]{
-                    v.plate(), UiFormats.label(v.type().name()), v.slotId(), String.valueOf(v.entryMinute()),
-                    v.exitMinute() == null ? "—" : v.exitMinute().toString(),
-                    UiFormats.duration(v.entryMinute(), v.exitMinute()),
-                    v.feePaise() == null ? "—" : UiFormats.money(v.feePaise())}).toList();
-            return new Visits(rows, UiFormats.money(paid));
-        }
-
-        @Override void writeCsv(String key, Path file) throws StoreException { history.exportVisits(key, file); }
-        @Override List<String> readCsv(Path file) throws StoreException { return history.previewExport(file); }
-
-        @Override Comparison compare() throws ParkingException {
-            RaceResult result = api.runRaceDemo();
-            return new Comparison(result.unsafeSuccesses(), result.safeSuccesses(), result.log());
+                @Override
+                protected void done() {
+                    try {
+                        get();
+                        refreshTimer.stop();
+                        dispose();
+                    } catch (Exception ex) {
+                        JOptionPane.showMessageDialog(
+                                MainFrame.this,
+                                "Failed to stop session cleanly: " + ex.getMessage(),
+                                "Stop Error",
+                                JOptionPane.ERROR_MESSAGE
+                        );
+                    }
+                }
+            }.execute();
+        } else {
+            refreshTimer.stop();
+            dispose();
         }
     }
 }
