@@ -25,6 +25,6 @@
 
 **How do you demonstrate bytecode?** After compiling, run `javap -c -classpath target/classes parking.core.Car`. The compiler writes JVM bytecode to .class files. The JVM executes it and reclaims unreachable objects when needed. No explicit garbage collection is necessary.
 
-## Final presentation after integration
+## Integrated team presentation
 
-Start Demo Lot (3 bikes, 6 cars, 2 EVs). Fill a zone, show a waiting request and release a slot. Toggle auto traffic, show the clock, run the race lab, then stop and check worker status. Hand over to Member 2 for history, preset CRUD, export and reopen. Capture actual GUI screenshots and database evidence only after those modules are available.
+Start Demo Lot (3 bikes, 6 cars, 2 EVs). Fill a zone, show a waiting request and release a slot. Toggle auto traffic, show the clock, run the race lab, then stop and check worker status. Hand over to Member 2 for history, preset CRUD, export and reopen. Use the [integrated screenshots](../screens/) and [test results](../verification.md) as supporting evidence.

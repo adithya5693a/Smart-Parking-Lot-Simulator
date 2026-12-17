@@ -9,7 +9,7 @@
 | 5 | parking/api/Outcome.java, constructor | OutcomeKind restricts which outcomes carry fees | onlyDeparturesCarryFees |
 | 1 | parking/core/EngineState.java, addZone(), utilization() | Shared slot references populate the array and sorted sets. Casting before division preserves percentages. | EngineStateTest.ratesAndLowestAvailableSlot |
 | 1 | parking/core/EventBuffer.java, newestFirst() | Copy the stack and pop the copy to preserve the original events. | EngineStateTest.auditIsCappedAndReadingItDoesNotConsumeEvents |
-| 1 | parking/app/Main.java, run() | Read the command-line array, validate --db and handle --help. | MainTest.rejectsMalformedArguments |
+| 1 | parking/app/Main.java, parse() | Read the command-line array, validate --db and handle --help. | MainTest.rejectsMalformedArguments |
 | 2 | parking/core/Vehicle.java, create(), getPlate(), description() | Abstract base class implements Chargeable and Describable. The final getter preserves plate identity. Bike and Car extend Vehicle. ElectricCar extends Car. | VehicleTest.pricesDispatchThroughBaseReference |
 | 2 | parking/core/Chargeable.java, fee(), charge(), billableMinutes() | Default, static and private interface methods enforce a one-minute minimum. EngineState.depart selects an overload and the vehicle overrides fee(long). | EngineStateTest.ratesAndLowestAvailableSlot |
 | 3 | parking/core/PlateValidator.java, normalize(), hasPrefix() | Character boxing, ASCII validation, substring comparison and checked InvalidPlateException. | VehicleTest.asciiOnly, LifecycleTest.demoPresetHasElevenSlotsAndIndependentGatePrefixes |

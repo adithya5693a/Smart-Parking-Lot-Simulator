@@ -12,13 +12,13 @@ class MainTest {
     private final ByteArrayOutputStream output = new ByteArrayOutputStream();
     private final ByteArrayOutputStream errors = new ByteArrayOutputStream();
 
-    private void run(String... args) {
-        Main.run(args, new PrintStream(output), new PrintStream(errors));
+    private Path run(String... args) {
+        return Main.parse(args, new PrintStream(output), new PrintStream(errors));
     }
 
     @Test
     void helpReturnsBeforeLaunch() {
-        run("--help");
+        assertNull(run("--help"));
         assertTrue(output.toString().startsWith("Usage:"));
         assertFalse(output.toString().contains("Selected database"));
         assertEquals("", errors.toString());
@@ -26,11 +26,8 @@ class MainTest {
 
     @Test
     void acceptsDefaultAndExplicitDatabasePaths() {
-        run();
-        assertTrue(output.toString().contains(Path.of("data", "parking.db").toString()));
-        output.reset();
-        run("--db", "test lot.db");
-        assertTrue(output.toString().contains("test lot.db"));
+        assertEquals(Path.of("data", "parking.db"), run());
+        assertEquals(Path.of("test lot.db"), run("--db", "test lot.db"));
         assertEquals("", errors.toString());
     }
 
@@ -39,8 +36,8 @@ class MainTest {
         for (String[] args : new String[][] {{"--other"}, {"--db"}, {"--db", ""},
                 {"--help", "x"}, {"--db", "--help"}, {"--db", "x", "y"}, {"--db", "a\0b"}}) {
             errors.reset();
-            run(args);
-            assertTrue(errors.toString().startsWith("Usage:"));
+            assertNull(run(args));
+            assertTrue(errors.toString().contains("Usage:"));
             assertEquals("", output.toString());
         }
     }

@@ -1,4 +1,6 @@
-# Core verification
+# Core verification before integration
+
+See [integrated results](../verification.md) for the completed application.
 
 Local clean run with OpenJDK 17 and Maven 3.10.2 on macOS. The command `mvn -o -B -ntp clean test` used cached dependencies. Use `mvn clean test` on a new machine.
 
@@ -21,4 +23,4 @@ Local clean run with OpenJDK 17 and Maven 3.10.2 on macOS. The command `mvn -o -
 
 ## Boundaries
 
-The automated core tests exercise both real worker threads and a deterministic worker factory. FakeStore simulates atomic writes and explicit failures. These tests do not verify JDBC transactions, persistence across launches, Swing responsiveness or export. Complete those acceptance tests with the integrated application.
+The automated core tests exercise both real worker threads and a deterministic worker factory. FakeStore simulates atomic writes and explicit failures. These tests do not verify JDBC transactions, persistence across launches, Swing responsiveness or export. The integrated checks are recorded separately.

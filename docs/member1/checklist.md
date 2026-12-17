@@ -20,15 +20,6 @@ These are captures from the running sample UI.
 - [ ] Cancel preset deletion. Stop the sample session, choose Campus East and start. Scroll to the final EV space.
 - [ ] Run the sample race twice. Confirm the log identifies it as a sample. Cancel closing once, then confirm.
 
-## Pending integration checks
+## Integrated application
 
-MainFrame.java and MainFrameTest.java require Member 3's shared API. Neither was compiled or run against that API in the empty repository. No integrated Maven run, database operation or actual race is claimed.
-
-- [ ] Run mvn clean test including MainFrameTest with its local ParkingApi and HistoryAccess fakes. Start the integrated application with mvn exec:java.
-- [ ] Start from idle, check all three zones and lowest-ID allocation. Reject duplicate active and waiting plates. Fill a zone, queue two and verify the first compatible plate advances after a departure.
-- [ ] Verify a car parked from minute 0 to 3 displays ₹6.00, and an immediate departure shows 0 elapsed minutes with a one-minute minimum charge.
-- [ ] Confirm pausing traffic leaves the clock and manual actions working. Ensure the lab reports two unsafe and one synchronized success without changing live occupancy.
-- [ ] Delay the store and verify responsive resizing and disabled conflicting controls. Simulate failure, check status and unchanged occupancy. Fail stop, confirm the window stays open, then retry.
-- [ ] Stop, restart and reopen. Confirm unfinished records remain distinguishable and excluded from revenue. Verify preset CRUD persists across restarts.
-- [ ] Export CSV, cancel an overwrite and confirm the original survives. Preview UTF-8 output. Check invalid and oversized files produce friendly errors.
-- [ ] Confirm close stops workers, then save fresh integrated screenshots and record PR review.
+See [final verification](../verification.md) and the [integrated dashboard](../screens/dashboard.png). The sample preview above remains available as a separate fixture.

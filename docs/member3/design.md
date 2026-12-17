@@ -4,7 +4,7 @@ The engine links a single parking session to a storage interface. It accepts com
 
 ```mermaid
 flowchart TD
-    UI["M1 · Swing dashboard (pending)"] --> API["ParkingApi"]
+    UI["M1 · Swing dashboard"] --> API["ParkingApi"]
     API --> E["ParkingEngine"]
     A["Gate A"] --> E
     B["Gate B"] --> E
@@ -16,7 +16,7 @@ flowchart TD
     E --> P["ParkingStore"]
     S --> P
     P --> F["FakeStore in tests"]
-    P --> DB["M2 · SQLite adapter (pending)"]
+    P --> DB["M2 · SQLite adapter"]
     E --> R["RaceConditionLab · isolated local trials"]
 ```
 
@@ -41,4 +41,4 @@ Each trial owns a new single-slot flag. The unsafe barrier forces both workers t
 
 ## Integration handoff
 
-Member 1 receives ParkingApi and HistoryAccess. Member 2 implements ParkingStore, including HistoryAccess. Main will initialize SqliteParkingStore off the event dispatch thread, construct ParkingEngine with that store, then create MainFrame on the event dispatch thread. Only argument parsing is in Main at this milestone.
+Member 1 receives ParkingApi and HistoryAccess. Member 2 implements ParkingStore, including HistoryAccess. Main initializes SqliteParkingStore off the event dispatch thread, constructs ParkingEngine with that store and creates MainFrame on the event dispatch thread.

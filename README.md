@@ -1,45 +1,50 @@
 # Smart Parking Lot Simulator
 
-A Java desktop project for simulating two entry gates, separate bike, car and EV zones, waiting lists and timed parking fees.
+Run a parking facility with two gates, a live floor map, a waiting queue with zone matching and a simulated clock. The Java desktop application uses Swing and a local SQLite file. No database server or browser is needed.
 
-**Core milestone** — The engine and race lab run against an in-memory test store. The main entry point validates arguments and reports the selected path. Swing and SQLite integration are pending.
+![A running session with five occupied spaces and one waiting EV](docs/screens/dashboard.png)
 
-## Check the build
+## Open the application
 
-Use JDK 17 and Maven 3.9+. On Apple Silicon with Homebrew, select Java 17 for this terminal if needed.
+With the packaged JAR and Java 17 or later, run `java -jar SmartParking.jar` from a writable folder. For a source checkout, use a JDK 17 installation and Maven 3.9 or later.
+
+```sh
+mvn -version
+mvn clean package
+java -jar target/SmartParking.jar
+```
+
+If Maven reports Java 8 on an Apple Silicon Mac with Homebrew JDK 17, select Java 17 in the terminal first.
 
 ```sh
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
 export PATH="$JAVA_HOME/bin:$PATH"
 ```
 
-```sh
-# Run from the repository root on the core branch
-mvn -version
-mvn clean test
-mvn exec:java
-```
+You can also run `mvn compile exec:java`. The first build downloads dependencies. The packaged JAR contains the JDBC driver and schema.
 
-## Rehearse the core
+## Try it in two minutes
 
-From this branch after the tests compile, run the demo on macOS or Linux.
+1. Select **Demo Lot** and **Start session**. One second advances one simulated minute.
+2. Choose EV, enter `KA01EV1001`, and click **Arrive**. Repeat with `KA01EV1002` and `KA01EV1003`. The third vehicle waits because both EV spaces are occupied.
+3. Enter `KA01EV1001` and click **Depart**. The receipt shows elapsed time and fee. The waiting EV takes E01.
+4. Select **Resume auto** to enable both gates. **Pause auto** stops new traffic while manual commands and time continue.
+5. Open **Race lab** and select **Run trial**. Two unsafe claims and one synchronized claim appear. The experiment cannot alter the parking lot.
+6. Stop the session and open **History**. Unfinished visits have no fee. Export to a new CSV filename and select **Preview file**. Existing files are protected. Previews accept UTF-8 files up to 1 MiB.
+7. Under **Presets**, create or edit a capacity plan for the next session. Deleting a preset preserves earlier history.
 
-```sh
-java -cp target/classes:target/test-classes parking.core.CoreDemo
-```
+Rates are illustrative. Bikes cost ₹1, cars ₹2 and EVs ₹3 per simulated minute with a one-minute minimum. Waiting time is free.
 
-On Windows use `java -cp "target/classes;target/test-classes" parking.core.CoreDemo`. The test store keeps all data in memory.
+## Storage
 
-See [design and module boundaries](docs/member3/design.md), [tests](docs/member3/tests.md), [demo and viva](docs/member3/demo.md) and [syllabus evidence](docs/member3/evidence.md).
+The JAR and Maven launcher use `data/parking.db` relative to the working directory. Choose another database with `java -jar target/SmartParking.jar --db data/demo.db`. The standalone macOS app uses `~/Library/Application Support/Smart Parking/data/parking.db`. Keep the same database path to see the same history. On a new database Demo Lot is seeded once. Each start opens a new session. Waiting requests are in memory.
 
-## Team workflow
+## Verification and presentation
 
-Start each feature from an updated main after foundation approval.
+- [Test results and desktop acceptance procedure](docs/verification.md)
+- [Design diagram](docs/member3/design.md) and [database schema notes](docs/member2/schema-and-queries.md)
+- [Team demo and viva guide](docs/member3/demo.md)
+- Syllabus evidence for [Swing](docs/member1/evidence.md), [storage](docs/member2/evidence.md) and [core](docs/member3/evidence.md)
+- Integrated screens for [history](docs/screens/history.png), [presets](docs/screens/presets.png) and [race lab](docs/screens/race.png)
 
-| Member | Branch | First task |
-| --- | --- | --- |
-| 1 | `feature/member-1-ui` | Build MainFrame against test doubles for ParkingApi and HistoryAccess |
-| 2 | `feature/member-2-data` | Implement ParkingStore with SQLite and test on temporary databases |
-| 3 | `feature/member-3-core` | Test ParkingEngine against a fake ParkingStore before enabling traffic |
-
-Read the [team contract](docs/contract.md) before coding. Open pull requests with test results and changed paths. Keep private information, database files and exports out of Git.
+The fixtures under src/test are for verification. Launch the main JAR to use the real database and workers.

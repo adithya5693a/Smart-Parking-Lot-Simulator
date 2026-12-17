@@ -47,8 +47,8 @@ class SqliteParkingStoreTest {
     }
 
     @Test
-    void presetCrudGeneratesIdTrimsNameAndUsesStableSort() throws StoreException {
-        Preset zeta = store.createPreset(new Preset("", " Zeta ", 1, 2, 0));
+    void presetCrudGeneratesIdAndUsesStableSort() throws StoreException {
+        Preset zeta = store.createPreset(new Preset("", "Zeta", 1, 2, 0));
         Preset alpha = store.createPreset(new Preset("", "Alpha", 0, 3, 1));
 
         assertNotNull(zeta.id());
@@ -151,9 +151,16 @@ class SqliteParkingStoreTest {
         assertThrows(StoreException.class, () -> store.closeVisit(new Visit(
                 open.id(), open.sessionId(), open.plate(), open.type(), open.slotId(), open.entryMinute(), 5L, 800L)));
         assertThrows(StoreException.class, () -> store.finishSession("missing-session"));
-        assertThrows(StoreException.class, () -> store.createPreset(new Preset("", "Bad\nName", 1, 1, 1)));
-        assertThrows(StoreException.class, () -> store.createPreset(new Preset("", "EmptyLot", 0, 0, 0)));
-        assertThrows(StoreException.class, () -> store.createPreset(new Preset("", "TooBig", 30, 30, 1)));
+        assertThrows(StoreException.class, () -> store.createPreset(null));
+        assertThrows(StoreException.class, () -> store.updatePreset(new Preset("", "Draft", 1, 0, 0)));
+    }
+
+    @Test
+    void malformedDraftsFailBeforeTheyReachStorage() throws StoreException {
+        assertThrows(IllegalArgumentException.class, () -> new Preset("", "Bad\nName", 1, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> new Preset("", "EmptyLot", 0, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> new Preset("", "TooBig", 30, 30, 1));
+        assertEquals(1, store.listPresets().size());
     }
 
     @Test

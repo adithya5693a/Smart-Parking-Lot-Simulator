@@ -29,7 +29,7 @@ abstract class ParkingDesk extends JPanel {
     private boolean busy, polling, closing, loadingHistory, pendingHistory;
     private JFrame closeAfterWork;
     private int page;
-    private Path lastFile = Path.of("exports", "visits.csv");
+    private Path lastFile = Path.of(System.getProperty("user.home"), "visits.csv");
 
     ParkingDesk(List<String> zoneNames, boolean sample) {
         super(new BorderLayout());
@@ -219,14 +219,15 @@ abstract class ParkingDesk extends JPanel {
     private void chooseFile(boolean save) {
         JFileChooser chooser = new JFileChooser();
         chooser.setSelectedFile(lastFile.toFile());
+        chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("CSV files", "csv"));
         int choice = save ? chooser.showSaveDialog(this) : chooser.showOpenDialog(this);
         if (choice != JFileChooser.APPROVE_OPTION) return;
         Path target = chooser.getSelectedFile().toPath();
         if (save) {
             SessionItem item = (SessionItem) history.sessions.getSelectedItem();
             runTask("Checking destination…", () -> !Files.notExists(target, java.nio.file.LinkOption.NOFOLLOW_LINKS), exists -> {
-                if (exists && !confirm("Replace " + target.getFileName() + "?")) {
-                    message("Export cancelled", false);
+                if (exists) {
+                    message("File already exists. Choose a new CSV filename.", true);
                     return;
                 }
                 runTask("Exporting…", () -> {

@@ -80,6 +80,8 @@ final class Style {
                 pen.dispose();
             }
         };
+        // Native button layout can ignore custom insets on macOS.
+        b.setUI(new javax.swing.plaf.basic.BasicButtonUI());
         b.setBackground(base);
         b.setForeground(WHITE);
         b.setFont(font(13, true));
