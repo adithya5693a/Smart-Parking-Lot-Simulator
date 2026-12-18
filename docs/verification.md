@@ -4,17 +4,17 @@ The team build was tested on Apple Silicon macOS using JDK 17, Maven 3.10.2 and 
 
 ## Automated suite
 
-Run `mvn clean package`. The integrated run passed **57 tests** with zero errors, failures or skips. Maven writes its detailed results under `target/surefire-reports`.
+Run `mvn clean package`. The integrated run passed **58 tests** with zero errors, failures or skips. Maven writes its detailed results under `target/surefire-reports`.
 
 | Area | Passed | Checks |
 | --- | ---: | --- |
 | Shared API and command line | 8 | Immutable snapshots, outcomes, exception causes, validation, help, paths |
 | Engine and vehicle rules | 20 | Allocation, minimum fees, queue fairness, thread shutdown, lifecycle, repeated races |
 | SQLite and CSV | 10 | Initialization, CRUD, unique constraints, rollback, reopen, UTF-8 and file size limits |
-| Swing mapping and controls | 10 | Formatting, gate requests, validation and dashboard responses |
-| Integrated modules | 3 | Real engine, SQLite writes and rollback, Swing adapter, receipts, stored visits and CSV |
+| Swing mapping and controls | 11 | Preset preview,  Formatting, gate requests, validation and dashboard responses |
+| Integrated modules | 4 | Mixed queue,  Real engine, SQLite writes and rollback, Swing adapter, receipts, stored visits and CSV |
 | Automatic traffic | 5 | Queued stays, retry, pause, early departure, 500-minute EV-only simulation |
-| **Total** | **57** | **All passed** |
+| **Total** | **58** | **All passed** |
 
 The two original preset test failures arose before the store was called. ScreenData.Choice.parse trims the input. Preset rejects malformed names or capacities at construction. Store operations reject missing drafts and updates without an ID. IntegratedDeskTest verifies that a padded name entered in the form survives a save and reload in trimmed form.
 

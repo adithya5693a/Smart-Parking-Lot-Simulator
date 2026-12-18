@@ -21,6 +21,22 @@ final class ScreenData {
         @Override public String toString() {
             return title + "   ·   " + bike + " bike / " + car + " car / " + ev + " EV";
         }
+        Board preview() {
+            var spaces = new java.util.ArrayList<Space>();
+            addSpaces(spaces, "BIKE", bike);
+            addSpaces(spaces, "CAR", car);
+            addSpaces(spaces, "EV", ev);
+            return new Board("IDLE", 0, false, List.copyOf(spaces), List.of(),
+                    UiFormats.money(0), List.of(), List.of());
+        }
+
+        private static void addSpaces(List<Space> spaces, String zone, int capacity) {
+            for (int n = 1; n <= capacity; n++) {
+                String id = zone.substring(0, 1) + (n < 10 ? "0" : "") + n;
+                spaces.add(new Space(id, zone, ""));
+            }
+        }
+
         static Choice parse(String key, String name, String bikes, String cars, String evs) {
             String title = name.strip();
             if (title.isEmpty() || title.length() > 40 || name.contains("\n") || name.contains("\r"))

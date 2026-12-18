@@ -9,6 +9,9 @@ import static parking.ui.ScreenData.*;
 
 final class DashboardPanel extends JPanel {
     final JComboBox<Choice> layouts = combo();
+    private Board lastSnapshot;
+    private Choice sessionLayout;
+    private final JLabel mapTitle = label("Floor map", 17, INK);
     private final JLabel current = label("Active session", 13, INK);
     private final JPanel switcher = box(new CardLayout());
     final JButton start = button("Start session", TEAL), stop = button("Stop session", RED),
@@ -48,7 +51,7 @@ final class DashboardPanel extends JPanel {
 
         JPanel floor = card(new BorderLayout(0, 10));
         JPanel heading = box(new BorderLayout());
-        heading.add(label("Floor map", 17, INK), BorderLayout.WEST);
+        heading.add(mapTitle, BorderLayout.WEST);
         heading.add(row(label("○  Free   ", 13, TEAL), label("●  Occupied", 13, BLUE)), BorderLayout.EAST);
         floor.add(heading, BorderLayout.NORTH);
         floor.add(scroll(lot));
@@ -63,6 +66,9 @@ final class DashboardPanel extends JPanel {
         threadPanel.setPreferredSize(new Dimension(330, 144));
         bottom.add(threadPanel, BorderLayout.EAST);
         add(bottom, BorderLayout.SOUTH);
+        layouts.addActionListener(e -> {
+            if (lastSnapshot != null && lastSnapshot.canStart()) render(lastSnapshot);
+        });
     }
 
     private JPanel log(String title, JTextArea area) {
@@ -74,13 +80,22 @@ final class DashboardPanel extends JPanel {
     }
 
     void rememberLayout() {
-        if (layouts.getSelectedItem() != null) current.setText(layouts.getSelectedItem().toString());
+        sessionLayout = (Choice) layouts.getSelectedItem();
+        if (sessionLayout != null) current.setText(sessionLayout.toString());
     }
 
     void render(Board b) {
+        lastSnapshot = b;
         if (!b.canStart() && layouts.isVisible()) rememberLayout();
+        // Polls keep returning the stopped session until start. Preview only in the UI.
+        Choice selected = (Choice) layouts.getSelectedItem();
+        boolean preview = b.canStart() && selected != null
+                && (!b.state().equals("STOPPED") || !selected.equals(sessionLayout));
+        mapTitle.setText(preview ? "Floor map · Preview" :
+                b.state().equals("STOPPED") ? "Floor map · Last session" : "Floor map");
+        if (preview) b = selected.preview();
         ((CardLayout) switcher.getLayout()).show(switcher, b.canStart() ? "choose" : "active");
-        state.setText(UiFormats.label(b.state()) + "   ·   Auto " + (b.automatic() ? "on" : "off") + "  ");
+        state.setText(preview ? "Ready to start" : UiFormats.label(b.state()) + "   ·   Auto " + (b.automatic() ? "on" : "off") + "  ");
         state.setForeground(b.state().equals("FAILED") ? RED : TEAL);
         automatic.setText(b.automatic() ? "Pause auto" : "Resume auto");
         stop.setText(b.state().equals("FAILED") ? "Retry stop" : "Stop session");
