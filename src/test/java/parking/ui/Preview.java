@@ -47,7 +47,7 @@ public final class Preview {
             }
             String thread = live ? "Alive" : "Stopped";
             return new Board(live ? "RUNNING" : "STOPPED", 18, auto, spaces,
-                    live && chosen.key().equals("default") ? List.of("KA09EV1080", "KA50EV7511") : List.of(),
+                    live && chosen.key().equals("default") ? List.of("KA09EV1080  ·  EV", "KA50EV7511  ·  EV") : List.of(),
                     "₹64.00", List.of("Gate 1   ·   " + thread + "   ·   Priority 5",
                     "Gate 2   ·   " + thread + "   ·   Priority 5", "Clock   ·   " + thread + "   ·   Priority 6"),
                     List.of(event, "E02  ·  KA01EV9008 arrived through Gate 1", "C06  ·  KA19CX4108 departed   ·   ₹12.00"));

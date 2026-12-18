@@ -189,7 +189,13 @@ final class EngineState {
         List<SlotView> map = new ArrayList<>(slots.length);
         for (ParkingSlot slot : slots) map.add(slot.view());
         List<String> plates = new ArrayList<>();
-        for (WaitingRequest request : queue) plates.add(request.vehicle().getPlate());
-        return new Snapshot(session, status, minute, auto, map, plates, revenue, workers, events.newestFirst());
+        Map<String, VehicleType> types = new HashMap<>();
+        for (WaitingRequest request : queue) {
+            Vehicle vehicle = request.vehicle();
+            plates.add(vehicle.getPlate());
+            types.put(vehicle.getPlate(), vehicle.type());
+        }
+        return new Snapshot(session, status, minute, auto, map, plates, revenue, workers,
+                events.newestFirst(), types);
     }
 }

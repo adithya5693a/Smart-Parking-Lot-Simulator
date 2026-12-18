@@ -1,6 +1,7 @@
 package parking.api;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 // [U1 | Encapsulation and final fields]
@@ -11,6 +12,7 @@ public final class Snapshot {
     private final boolean autoEnabled;
     private final List<SlotView> slots;
     private final List<String> waitingPlates;
+    private final Map<String, VehicleType> waitingTypes;
     private final long revenuePaise;
     private final List<WorkerView> workers;
     private final List<String> events;
@@ -25,12 +27,27 @@ public final class Snapshot {
             long revenuePaise,
             List<WorkerView> workers,
             List<String> events) {
+        this(sessionId, state, minute, autoEnabled, slots, waitingPlates, revenuePaise, workers, events, Map.of());
+    }
+
+    public Snapshot(
+            String sessionId,
+            SessionState state,
+            long minute,
+            boolean autoEnabled,
+            List<SlotView> slots,
+            List<String> waitingPlates,
+            long revenuePaise,
+            List<WorkerView> workers,
+            List<String> events,
+            Map<String, VehicleType> waitingTypes) {
         this.sessionId = Objects.requireNonNull(sessionId, "sessionId");
         this.state = Objects.requireNonNull(state, "state");
         this.minute = minute;
         this.autoEnabled = autoEnabled;
         this.slots = List.copyOf(slots);
         this.waitingPlates = List.copyOf(waitingPlates);
+        this.waitingTypes = Map.copyOf(waitingTypes);
         this.revenuePaise = revenuePaise;
         this.workers = List.copyOf(workers);
         this.events = List.copyOf(events);
@@ -61,6 +78,11 @@ public final class Snapshot {
 
     public List<String> waitingPlates() {
         return waitingPlates;
+    }
+
+    /** Vehicle types by plate. The original plate-only constructor supplies an empty map. */
+    public Map<String, VehicleType> waitingTypes() {
+        return waitingTypes;
     }
 
     public long revenuePaise() {

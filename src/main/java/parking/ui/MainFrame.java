@@ -34,8 +34,12 @@ public final class MainFrame extends JFrame {
                     .map(slot -> new Space(slot.id(), slot.type().name(), slot.plate())).toList();
             List<String> workers = s.workers().stream().map(w -> w.name() + "   ·   "
                     + (w.alive() ? "Alive" : "Stopped") + "   ·   Priority " + w.priority()).toList();
+            List<String> waiting = s.waitingPlates().stream().map(plate -> {
+                VehicleType type = s.waitingTypes().get(plate);
+                return type == null ? plate : plate + "  ·  " + UiFormats.label(type.name());
+            }).toList();
             return new Board(s.state().name(), s.minute(), s.autoEnabled(), spaces,
-                    s.waitingPlates(), UiFormats.money(s.revenuePaise()), workers,
+                    waiting, UiFormats.money(s.revenuePaise()), workers,
                     s.events().stream().map(UiFormats::event).toList());
         }
 

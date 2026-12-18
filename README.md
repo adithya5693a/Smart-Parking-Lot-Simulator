@@ -26,7 +26,7 @@ You can also run `mvn compile exec:java`. The first build downloads dependencies
 ## Try it in two minutes
 
 1. Select **Demo Lot** and **Start session**. One second advances one simulated minute.
-2. Choose EV, enter `KA01EV1001`, and click **Arrive**. Repeat with `KA01EV1002` and `KA01EV1003`. The third vehicle waits because both EV spaces are occupied.
+2. Choose EV, enter `KA01EV1001`, and click **Arrive**. Repeat with `KA01EV1002` and `KA01EV1003`. The third vehicle waits because both EV spaces are occupied. The waiting list shows each full plate followed by its vehicle type.
 3. Enter `KA01EV1001` and click **Depart**. The receipt shows elapsed time and fee. The waiting EV takes E01.
 4. Select **Resume auto**. Both gates generate traffic. After 4–12 simulated minutes parked, generated vehicles leave, pay the simulated fee and free their space. **Pause auto** suspends automatic arrivals and departures while the clock keeps running. Overdue vehicles pay for the full parked time when traffic resumes. Manually entered vehicles stay until you select **Depart**.
 5. Open **Race lab** and select **Run trial**. Two unsafe claims and one synchronized claim appear. The experiment cannot alter the parking lot.

@@ -100,7 +100,7 @@ public final class DesktopSmoke {
                 click(d.gate.arrive);
                 await("admission", () -> d.gate.arrive.isEnabled() && d.events.getText().contains(entry[1]));
             }
-            await("queue", () -> d.gate.queue.getText().contains("KA03EV3210"));
+            await("queue", () -> d.gate.queue.getText().contains("KA03EV3210  ·  EV"));
             SwingUtilities.invokeAndWait(() -> d.gate.plate.setText("KA41EV1010"));
             capture("dashboard");
             click(d.gate.depart);

@@ -49,4 +49,32 @@ class IntegratedDeskTest {
         desk.removeChoice(key);
         assertEquals(1, desk.readChoices().size());
     }
+
+    @Test
+    void waitingRowsKeepPlateAndActualTypeAfterPromotion(@TempDir Path temp) throws Exception {
+        var store = new SqliteParkingStore(temp.resolve("queue.db"));
+        store.initialize();
+        var engine = new ParkingEngine(store);
+        var make = new FutureTask<>(() -> new MainFrame.LiveDesk(engine, store));
+        SwingUtilities.invokeAndWait(make);
+        var desk = make.get();
+        desk.beginSession(ScreenData.Choice.parse("", "Small", "1", "1", "1"));
+        try {
+            desk.submitGate("TEST1", "CAR", true);
+            desk.submitGate("TEST2", "BIKE", true);
+            desk.submitGate("TEST3", "EV", true);
+            desk.submitGate("KA1234567890", "EV", true);
+            desk.submitGate("EV0099", "CAR", true);
+            desk.submitGate("KA4321", "BIKE", true);
+            var before = engine.snapshot();
+            assertEquals(java.util.List.of("KA1234567890  ·  EV", "EV0099  ·  Car", "KA4321  ·  Bike"),
+                    desk.fetchBoard().queue());
+            desk.submitGate("TEST1", "CAR", false);
+            assertEquals(java.util.List.of("KA1234567890  ·  EV", "KA4321  ·  Bike"), desk.fetchBoard().queue());
+            assertEquals(3, before.waitingTypes().size());
+            assertThrows(UnsupportedOperationException.class, () -> before.waitingTypes().clear());
+        } finally {
+            desk.finishSession();
+        }
+    }
 }

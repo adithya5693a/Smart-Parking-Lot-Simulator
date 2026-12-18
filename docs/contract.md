@@ -27,3 +27,7 @@ Only Main creates concrete modules. Initialize SqliteParkingStore(Path) off the 
 ## Integration
 
 Each member runs tests and requests a teammate review. Coordinate conflicts with the file owner. Integrate data, core and UI, then review final Main wiring separately. Run Maven tests and the desktop demo from a clean clone. Verify promotion, a three-minute car fee of 600 paise, thread shutdown, persisted history, preset CRUD, export preview and storage failure handling.
+
+## Waiting list extension for review (v1.2)
+
+Snapshot.waitingPlates() preserves queue order and plate values. The new waitingTypes() map supplies the vehicle type for each queued plate from the same locked snapshot. The original constructor remains available for plate-only callers.
